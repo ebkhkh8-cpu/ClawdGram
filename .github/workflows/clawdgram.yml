@@ -1,0 +1,45 @@
+name: clawdgram
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Скачать оригинальный Telegram
+        run: |
+          git clone https://github.com/DrKLO/Telegram.git tg
+          cd tg && git checkout 4a0740d
+      - name: Наложить патч ClawdGram
+        run: |
+          cp ClawdGram.java tg/TMessagesProj/src/main/java/org/telegram/messenger/
+          cd tg && python3 ../patch_clawdgram.py
+      - name: Подставить ключи из секретов
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+        run: |
+          F=tg/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          test -n "$API_ID" && test -n "$API_HASH" || { echo "Нет секретов API_ID / API_HASH"; exit 1; }
+          sed -i "s/public static int APP_ID = .*;/public static int APP_ID = $API_ID;/" $F
+          sed -i "s/public static String APP_HASH = .*;/public static String APP_HASH = \"$API_HASH\";/" $F
+      - name: Ссылка на список значков (необязательно)
+        env:
+          BADGES_URL: ${{ secrets.BADGES_URL }}
+        run: |
+          sed -i "s|BADGES_URL = \"\"|BADGES_URL = \"$BADGES_URL\"|" ClawdGram.java tg/TMessagesProj/src/main/java/org/telegram/messenger/ClawdGram.java
+      - name: Лицензии Android SDK
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+      - name: Сборка
+        working-directory: tg
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx6g"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClawdGram-apk
+          path: tg/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
