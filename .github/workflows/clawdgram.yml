@@ -20,6 +20,12 @@ jobs:
       - name: Наложить патч ClawdGram
         run: |
           cp ClawdGram.java tg/TMessagesProj/src/main/java/org/telegram/messenger/
+          R=tg/TMessagesProj/src/main/res
+          mkdir -p $R/drawable-nodpi $R/mipmap-anydpi-v26 $R/mipmap-xxxhdpi
+          cp assets/clawd_crab_fg.png $R/drawable-nodpi/
+          cp assets/icon_crab_launcher.xml $R/mipmap-anydpi-v26/
+          cp assets/icon_crab_launcher.png $R/mipmap-xxxhdpi/
+          cp assets/clawdgram_strings.xml $R/values/clawdgram.xml
           cd tg && python3 ../patch_clawdgram.py
       - name: Подставить ключи из секретов
         env:
