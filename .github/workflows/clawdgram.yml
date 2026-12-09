@@ -16,6 +16,7 @@ jobs:
         run: |
           git clone https://github.com/DrKLO/Telegram.git tg
           cd tg && git checkout 4a0740d
+          git submodule update --init --recursive --jobs 8
       - name: Наложить патч ClawdGram
         run: |
           cp ClawdGram.java tg/TMessagesProj/src/main/java/org/telegram/messenger/
