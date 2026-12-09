@@ -33,15 +33,49 @@ sub(J + "ui/ActionBar/Theme.java",
 sub(J + "ui/ActionBar/Theme.java",
     "public static int[] keys_avatar_background2 = {key_avatar_background2Red, key_avatar_background2Orange, key_avatar_background2Violet, key_avatar_background2Green, key_avatar_background2Cyan, key_avatar_background2Blue, key_avatar_background2Pink};",
     "public static int[] keys_avatar_background2 = {key_avatar_background2Orange, key_avatar_background2Orange, key_avatar_background2Orange, key_avatar_background2Orange, key_avatar_background2Orange, key_avatar_background2Orange, key_avatar_background2Orange};")
-# 5. Пункт в настройках (используем неиспользуемую строку stickersRow)
+# 5. Пункт «ClawdGram» в настройках (после «Язык»)
 PA = J + "ui/ProfileActivity.java"
-sub(PA, "//                stickersRow = rowCount++;", "                stickersRow = rowCount++;")
-sub(PA, "presentFragment(new StickersActivity(MediaDataController.TYPE_IMAGE, null));",
-    "ClawdGram.setGhost(!ClawdGram.ghost());\n                if (listAdapter != null) {\n                    listAdapter.notifyDataSetChanged();\n                }")
-sub(PA, "textCell.setTextAndIcon(LocaleController.getString(R.string.StickersName), R.drawable.msg2_sticker, true);",
-    "textCell.setTextAndIcon(\"ClawdGram: режим призрака — \" + (ClawdGram.ghost() ? \"ВКЛ\" : \"выкл\"), R.drawable.msg2_help, true);")
+sub(PA, "    private int languageRow;\n", "    private int languageRow;\n    private int clawdRow;\n")
+sub(PA, "        languageRow = -1;\n", "        languageRow = -1;\n        clawdRow = -1;\n")
+sub(PA, "                languageRow = rowCount++;\n", "                languageRow = rowCount++;\n                clawdRow = rowCount++;\n")
+sub(PA, "            } else if (position == languageRow) {\n                presentFragment(new LanguageSelectActivity());",
+    "            } else if (position == clawdRow) {\n                ClawdGram.showMenu(this);\n            } else if (position == languageRow) {\n                presentFragment(new LanguageSelectActivity());")
+sub(PA, "                    } else if (position == languageRow) {\n                        textCell.setTextAndValueAndIcon(",
+    "                    } else if (position == clawdRow) {\n                        textCell.setTextAndIcon(\"ClawdGram \\uD83E\\uDD80\", R.drawable.msg2_help, false);\n                        textCell.setImageLeft(23);\n                    } else if (position == languageRow) {\n                        textCell.setTextAndValueAndIcon(")
+sub(PA, "position == languageRow || position == setUsernameRow", "position == clawdRow || position == languageRow || position == setUsernameRow")
+sub(PA, "position == languageRow || position == dataRow", "position == clawdRow || position == languageRow || position == dataRow")
+sub(PA, "            put(++pointer, languageRow, sparseIntArray);\n", "            put(++pointer, languageRow, sparseIntArray);\n            put(++pointer, clawdRow, sparseIntArray);\n")
 if "import org.telegram.messenger.ClawdGram;" not in open(PA, encoding="utf-8").read():
     sub(PA, "import org.telegram.messenger.AndroidUtilities;", "import org.telegram.messenger.AndroidUtilities;\nimport org.telegram.messenger.ClawdGram;")
+
+# 5b. Оранжевая иконка вместо синей
+import re
+sub("TMessagesProj/src/main/res/drawable/icon_background_sa.xml", "#289AD1", "#E8590C")
+sub("TMessagesProj/src/main/res/drawable/icon_background_sa.xml", "#38AEEB", "#FF8A3D")
+# 5c. Иконка «Крабик» в списке иконок приложения
+sub(J + "ui/LauncherIconController.java",
+    "R.string.AppIconNox, true);",
+    "R.string.AppIconNox, true),\n        CRAB(\"CrabIcon\", R.drawable.icon_background_sa, R.drawable.clawd_crab_fg, R.string.AppIconCrab);")
+sub("TMessagesProj/src/main/AndroidManifest.xml",
+    "        <activity-alias\n            android:enabled=\"false\"\n            android:name=\"org.telegram.messenger.AquaIcon\"",
+    """        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.CrabIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/icon_crab_launcher"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.AquaIcon""" + '"')
+
 # 6. Значок крабика рядом с именами разработчиков
 sub(J + "messenger/UserObject.java",
     "        return name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format(\"+\" + user.phone);\n    }\n\n    public static String getPublicUsername(TLRPC.User user, boolean editable)",

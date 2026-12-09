@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import org.json.JSONArray;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -90,5 +92,27 @@ public class ClawdGram {
     /** Добавляет крабика рядом с именем разработчиков. */
     public static String decorate(long userId, String name) {
         return badges().contains(userId) ? name + BADGE : name;
+    }
+
+    /** Раздел «Настройки ClawdGram». */
+    public static void showMenu(BaseFragment f) {
+        if (f == null || f.getParentActivity() == null) {
+            return;
+        }
+        CharSequence[] items = new CharSequence[]{
+                "Режим призрака: " + (ghost() ? "ВКЛЮЧЁН" : "выключен"),
+                "Иконка приложения: Настройки чатов → Оформление",
+                "Фон профиля — скоро",
+                "Подключить краба по коду — скоро"
+        };
+        AlertDialog.Builder b = new AlertDialog.Builder(f.getParentActivity());
+        b.setTitle("ClawdGram \uD83E\uDD80");
+        b.setItems(items, (dialog, which) -> {
+            if (which == 0) {
+                setGhost(!ghost());
+                showMenu(f);
+            }
+        });
+        f.showDialog(b.create());
     }
 }
