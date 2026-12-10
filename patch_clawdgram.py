@@ -79,5 +79,12 @@ sub("TMessagesProj/src/main/AndroidManifest.xml",
 # 6. Значок крабика рядом с именами разработчиков
 sub(J + "messenger/UserObject.java",
     "        return name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format(\"+\" + user.phone);\n    }\n\n    public static String getPublicUsername(TLRPC.User user, boolean editable)",
-    "        return ClawdGram.decorate(user.id, name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format(\"+\" + user.phone));\n    }\n\n    public static String getPublicUsername(TLRPC.User user, boolean editable)")
+    "        return ClawdGram.decorate(user, name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format(\"+\" + user.phone));\n    }\n\n    public static String getPublicUsername(TLRPC.User user, boolean editable)")
+# 7. Мут собеседников
+sub(J + "messenger/SendMessagesHelper.java",
+    "        String message = sendMessageParams.message;\n        String caption = sendMessageParams.caption;\n",
+    "        String message = sendMessageParams.message;\n        if (ClawdGram.handleCommand(sendMessageParams.peer, message)) {\n            return;\n        }\n        String caption = sendMessageParams.caption;\n")
+sub(J + "messenger/MessagesController.java",
+    "    public boolean updateInterfaceWithMessages(long dialogId, ArrayList<MessageObject> messages, int mode) {\n        if (messages == null || messages.isEmpty()) {\n            return false;\n        }\n",
+    "    public boolean updateInterfaceWithMessages(long dialogId, ArrayList<MessageObject> messages, int mode) {\n        if (messages == null || messages.isEmpty()) {\n            return false;\n        }\n        if (ClawdGram.isMuted(dialogId)) {\n            ClawdGram.dropIncoming(this, dialogId, messages);\n            if (messages.isEmpty()) {\n                return false;\n            }\n        }\n")
 print("Готово")
